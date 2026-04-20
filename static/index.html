@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="AI ตรวจจับโรคบนใบมะเขือเทศแบบ Real-time">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Safe Tomato AI — ตรวจจับโรคบนใบมะเขือเทศ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <!-- ═══ Loading Screen ═══ -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-content">
+            <img src="/static/logo.png?v=2" alt="Tomato" class="loading-logo">
+            <h2>Safe Tomato AI</h2>
+            <p>Loading...</p>
+            <div class="loading-bar">
+                <div class="loading-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Toast Container ═══ -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ═══ Main App ═══ -->
+    <div id="app" class="app hidden">
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <img src="/static/logo.png?v=2" alt="Logo" class="logo-img">
+                <div>
+                    <h1>Safe Tomato AI</h1>
+                    <p>ตรวจจับโรคแบบReal Time!</p>
+                    <div id="status" class="status connecting">กำลังเชื่อมต่อ...</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="btn-how-to-use" class="btn-header-text">Menu</button>
+            </div>
+        </header>
+
+        <!-- Camera View -->
+        <div class="camera-container" id="camera-container">
+            <video id="camera-feed" class="video-blurred" autoplay playsinline muted></video>
+            <canvas id="detection-canvas" class="video-blurred"></canvas>
+
+            <!-- Detection Controls Overlay -->
+            <button id="btn-start-detection" class="btn-start-detection">เริ่มการตรวจจับ</button>
+            <button id="btn-stop-detection" class="btn-stop-detection hidden">หยุดการตรวจจับ</button>
+
+            <!-- Camera error state -->
+            <div id="camera-error" class="camera-error hidden">
+                <div class="camera-error-icon">📷</div>
+                <h3>ไม่สามารถเข้าถึงกล้องได้</h3>
+                <p id="camera-error-msg">กรุณาอนุญาตการใช้งานกล้องในเบราว์เซอร์ของคุณ</p>
+            </div>
+
+            <!-- FPS counter -->
+            <div id="fps-counter" class="fps-counter">— FPS</div>
+        </div>
+
+        <!-- Disease Info Panel (bottom) -->
+        <div class="disease-panel" id="disease-panel">
+            <div class="panel-header">
+                <span>ผลการตรวจจับ</span>
+                <span id="detection-count" class="detection-count">0 รายการ</span>
+            </div>
+            <div id="detection-list" class="detection-list">
+                <div class="no-detection">ส่องใบมะเขือเทศเพื่อเริ่มตรวจจับ</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ═══ Settings Overlay ═══ -->
+    <div id="how-to-use-overlay" class="diseases-overlay hidden">
+        <div class="diseases-sheet">
+            <div class="diseases-header">
+                <h2>Menu</h2>
+                <button id="btn-close-how-to-use" class="btn-close-diseases">✕</button>
+            </div>
+            
+            <div class="how-to-use-content">
+                <div class="how-to-use-item">
+                    <h3>1. รายการโรคที่ตรวจได้</h3>
+                    <p>ข้อมูลโรคใบมะเขือเทศทั้ง 9 ชนิด พร้อมลักษณะอาการและแนวทางแก้ไขเบื้องต้น</p>
+                    <p style="color: var(--danger); font-size: 0.8rem; margin-top: -8px;"><strong>ระบบของทางเราเป็นเพียงแค่การคาดเดา โปรดตรวจสอบลักษณะอย่างละเอียด</strong></p>
+                    <button id="menu-btn-info" class="btn-how-to-action">ดูรายการโรคทั้งหมด</button>
+                </div>
+                <div class="how-to-use-item">
+                    <h3>2. สลับกล้อง</h3>
+                    <p>สลับการใช้งานระหว่างกล้องหน้าและกล้องหลังได้ตลอดเวลา </p>
+                    <button id="menu-btn-switch" class="btn-how-to-action">กดเพื่อสลับกล้อง</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Diseases Catalog Overlay ═══ -->
+    <div id="diseases-overlay" class="diseases-overlay hidden">
+        <div class="diseases-sheet">
+            <div class="diseases-header">
+                <h2>รายการโรคที่ตรวจได้</h2>
+                <button id="btn-close-diseases" class="btn-close-diseases">✕</button>
+            </div>
+            <p class="diseases-subtitle">ระบบสามารถตรวจจับโรคใบมะเขือเทศได้ 9 ประเภท</p>
+            <p><strong></strong></p>
+
+            <div class="diseases-grid">
+                <!-- Healthy -->
+                <div class="disease-card" style="--card-color: #2ECC71">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge healthy-badge">ปกติ</span>
+                    </div>
+                    <h3>Healthy</h3>
+                    <p class="disease-card-th">สุขภาพดี</p>
+                    <div class="disease-details">
+                        <p><strong>ลักษณะ:</strong> ใบมีสีเขียวสดใส แข็งแรง ไม่มีรอยด่างหรือจุดผิดปกติ</p>
+                        <p><strong>คำแนะนำ:</strong> หมั่นตรวจเช็คความชื้นและสารอาหารสม่ำเสมอเพื่อคงความสมบูรณ์</p>
+                    </div>
+                </div>
+
+                <!-- Early Blight -->
+                <div class="disease-card" style="--card-color: #FF6B35">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">โรค</span>
+                    </div>
+                    <h3>Early Blight</h3>
+                    <p class="disease-card-th">โรคใบไหม้ระยะเริ่มต้น</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> จุดสีน้ำตาลเข้มกลม มีวงแหวนซ้อนก้น (Target spot) คล้ายเป้าปืน มักเริ่มที่ใบล่าง</p>
+                        <p><strong>แก้ไข:</strong> ตัดใบที่เป็นโรคไปทำลาย เลี่ยงการรดน้ำที่ใบ และพ่นสารกันเชื้อรา</p>
+                    </div>
+                </div>
+
+                <!-- Late Blight -->
+                <div class="disease-card" style="--card-color: #E74C3C">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge danger-badge">รุนแรง</span>
+                    </div>
+                    <h3>Late Blight</h3>
+                    <p class="disease-card-th">โรคใบไหม้ตอนปลาย</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> แผลแฉะน้ำขนาดใหญ่ลุกลามเร็ว เปลี่ยนเป็นสีน้ำตาลดำ มีราสีขาวใต้ใบ</p>
+                        <p><strong>แก้ไข:</strong> ถอนต้นที่เป็นโรคไปเผาทันที เพื่อป้องกันการระบาด พ่นสารป้องกันเชื้อรา</p>
+                    </div>
+                </div>
+
+                <!-- Leaf Miner -->
+                <div class="disease-card" style="--card-color: #F39C12">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">แมลง</span>
+                    </div>
+                    <h3>Leaf Miner</h3>
+                    <p class="disease-card-th">หนอนชอนใบ</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> รอยทางสีขาวคดเคี้ยวไปมาบนผิวใบ เกิดจากหนอนกัดกินเนื้อเยื่อในใบ</p>
+                        <p><strong>แก้ไข:</strong> ใช้กับดักกาวเหนียวสีเหลือง หรือฉีดพ่นสารสกัดจากสะเดา</p>
+                    </div>
+                </div>
+
+                <!-- Leaf Mold -->
+                <div class="disease-card" style="--card-color: #9B59B6">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">โรค</span>
+                    </div>
+                    <h3>Leaf Mold</h3>
+                    <p class="disease-card-th">โรคราใบ</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> ด้านบนจุดเหลืองซีด ด้านหลังใบมีขุยราสีเทาอมม่วงหนาแน่น</p>
+                        <p><strong>แก้ไข:</strong> ลดความชื้น เพิ่มการถ่ายเทอากาศ พ่นสารป้องกันกำจัดเชื้อรา</p>
+                    </div>
+                </div>
+
+                <!-- Mosaic Virus -->
+                <div class="disease-card" style="--card-color: #3498DB">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">ไวรัส</span>
+                    </div>
+                    <h3>Mosaic Virus</h3>
+                    <p class="disease-card-th">ไวรัสโมเสก</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> ใบมีลายด่างสีเขียวเข้มสลับเหลืองคล้ายลายหินอ่อน ใบย่นผิดรูป</p>
+                        <p><strong>แก้ไข:</strong> กำจัดเพลี้ยไฟที่เป็นพาหะ หากพบต้นที่เป็นโรคต้องถอนทำลายทันที</p>
+                    </div>
+                </div>
+
+                <!-- Septoria -->
+                <div class="disease-card" style="--card-color: #E67E22">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">โรค</span>
+                    </div>
+                    <h3>Septoria</h3>
+                    <p class="disease-card-th">โรคใบจุดเซปทอเรีย</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> จุดกลมเล็กๆ จำนวนมาก ตรงกลางขาวขอบดำ มักพบที่ใบแก่ด้านล่าง</p>
+                        <p><strong>แก้ไข:</strong> เก็บเศษพืชที่เป็นโรคไปทำลาย พ่นสารป้องกันเชื้อรา</p>
+                    </div>
+                </div>
+
+                <!-- Spider Mites -->
+                <div class="disease-card" style="--card-color: #1ABC9C">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">แมลง</span>
+                    </div>
+                    <h3>Spider Mites</h3>
+                    <p class="disease-card-th">ไรแดง</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> จุดเหลืองเล็กละเอียดทั่วใบ ใบแห้งกรอบ ใต้ใบมีใยบางคล้ายใยแมงมุม</p>
+                        <p><strong>แก้ไข:</strong> พ่นน้ำล้างใบ หรือใช้สารกลุ่มอะคาไรด์กำจัดไร</p>
+                    </div>
+                </div>
+
+                <!-- Yellow Leaf Curl Virus -->
+                <div class="disease-card" style="--card-color: #F1C40F">
+                    <div class="disease-card-header">
+                        <span class="disease-card-badge">ไวรัส</span>
+                    </div>
+                    <h3>Yellow Leaf Curl Virus</h3>
+                    <p class="disease-card-th">ไวรัสใบหงิกเหลือง</p>
+                    <div class="disease-details">
+                        <p><strong>อาการ:</strong> ขอบใบม้วนหงิกขึ้นด้านบน ยอดเหลืองซีด ต้นแคระแกร็นไม่ติดผล</p>
+                        <p><strong>แก้ไข:</strong> ป้องกันแมลงหวี่ขาว ปลูกในมุ้ง หรือพ่นสารกำจัดแมลงพาหะ</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
